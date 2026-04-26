@@ -1,0 +1,55 @@
+from fastapi import FastAPI, HTTPException, Depends
+from sqlalchemy import select
+from .schema import Accountread, Money, Accountcreate
+from .db import Account_db, get_async_session, Money_db
+from sqlalchemy.ext.asyncio import AsyncSession
+from contextlib import asynccontextmanager
+from uuid import UUID
+  
+
+@asynccontextmanager
+async def runtime(app: FastAPI):
+     yield
+
+app = FastAPI(lifespan=runtime)
+
+@app.post("/accounts/", response_model=Accountread)
+async def create_account(account: Accountcreate, accsession: AsyncSession = Depends(get_async_session)):
+    
+    new_account = Account_db(name=account.name, balance=account.balance)
+    
+    accsession.add(new_account)
+    await accsession.commit()
+    await accsession.refresh(new_account)
+    
+    return new_account
+
+
+@app.get("/accounts/{account_id}", response_model=Accountread)
+async def read_account(account_id: UUID, accsession: AsyncSession = Depends(get_async_session)):
+    account = await accsession.get(Account_db, account_id )
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found")
+    
+    elif account.balance == 0:
+        raise HTTPException(status_code=200, detail="Account balance is zero")
+
+    return account
+
+
+@app.get("/accounts/",response_model=list[Accountread])
+async def read_accounts(accsession: AsyncSession = Depends(get_async_session)):
+    result = await accsession.execute(select(Account_db))
+    accounts = result.scalars().all()
+    return accounts 
+
+@app.delete("/accounts/{account_id}")
+async def delete_account(account_id: UUID, accsession: AsyncSession = Depends(get_async_session)):
+    account = await accsession.get(Account_db, account_id)
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found")
+    
+    await accsession.delete(account)
+    await accsession.commit()
+    
+    return {"detail": "Account deleted successfully"}
