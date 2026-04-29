@@ -18,11 +18,13 @@ class Money(BaseModel):
     title: str
     
 class UserRead(schemas.BaseUser[UUID]):
-    pass
-
+    username: str
+    
 class UserCreate(schemas.BaseUserCreate):
-    pass
+    username: str
+    
 
 class UserUpdate(schemas.BaseUserUpdate):
-    pass
+    username: str | None = None
+    
 

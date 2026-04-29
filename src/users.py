@@ -35,7 +35,7 @@ async def get_user_manager(user_db: SQLAlchemyUserDatabase[User_db, uuid.UUID] =
     yield UserManager(user_db)
 
 
-bearer_transport = BearerTransport(tokenUrl= "/auth/JWT/Login")
+bearer_transport = BearerTransport(tokenUrl= "/auth/JWT/login")
 
 def get_jwt_strategy() -> JWTStrategy[User_db, uuid.UUID]:
     return JWTStrategy(secret=SECRET_KEY, lifetime_seconds=3600)
